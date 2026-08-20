@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Holding the Line — Operations Case Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12161C;
+    --panel:#1A212B;
+    --panel-2:#202836;
+    --line:#2A3341;
+    --paper:#ECE7DD;
+    --muted:#8E97A6;
+    --signal:#E8A64C;
+    --ok:#6FCF97;
+    --danger:#C1573E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--signal); color:var(--ink);}
+  h1,h2,h3{
+    font-family:'Space Grotesk', sans-serif;
+    margin:0;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .wrap{max-width:1040px; margin:0 auto; padding:0 28px;}
+  a{color:inherit;}
+
+  /* ---- top tag ---- */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:26px 0; border-bottom:1px solid var(--line);
+  }
+  .brand{font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.06em; color:var(--muted); text-transform:uppercase;}
+  .brand b{color:var(--paper); font-weight:600;}
+  .tag-pill{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em;
+    color:var(--signal); border:1px solid var(--signal); border-radius:100px;
+    padding:5px 12px; text-transform:uppercase;
+  }
+
+  /* ---- tabs ---- */
+  .tabs{
+    display:flex; gap:6px; padding:18px 0 0;
+  }
+  .tab-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em;
+    background:none; border:1px solid var(--line); color:var(--muted);
+    padding:10px 16px; border-radius:6px 6px 0 0; cursor:pointer;
+    border-bottom:none; position:relative; top:1px;
+    transition:all .2s ease;
+  }
+  .tab-btn:hover{color:var(--paper);}
+  .tab-btn.active{
+    color:var(--paper); background:var(--panel);
+    border-color:var(--line); box-shadow:0 -1px 0 var(--signal) inset;
+  }
+
+  /* ---- empty tab state ---- */
+  .empty-panel{
+    padding:110px 0 130px; text-align:center; border-bottom:none;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .empty-panel .sec-num{
+    font-family:'IBM Plex Mono', monospace; color:var(--signal); font-size:13px; margin-bottom:14px;
+  }
+  .empty-panel h2{font-size:24px; color:var(--muted); margin-bottom:8px; font-weight:500;}
+  .empty-panel p{color:var(--muted); font-size:14px; opacity:0.7;}
+
+  /* ---- situation cards (tab 2) ---- */
+  .situation{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .sit-card{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:22px;}
+  .sit-card.upgrade{border-left:3px solid var(--ok);}
+  .sit-card.risk{border-left:3px solid var(--signal);}
+  .sit-tag{font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; display:block;}
+  .sit-card.upgrade .sit-tag{color:var(--ok);}
+  .sit-card.risk .sit-tag{color:var(--signal);}
+  .sit-card h3{font-size:16px; margin-bottom:8px; font-weight:600;}
+  .sit-card p{font-size:13.5px; color:var(--muted); margin:0;}
+
+  /* ---- protocol list (tab 2) ---- */
+  .protocol{position:relative; padding-left:0;}
+  .p-row{
+    display:grid; grid-template-columns:40px 1fr; gap:18px;
+    padding:16px 0; border-top:1px solid var(--line);
+  }
+  .p-row:last-child{border-bottom:1px solid var(--line);}
+  .p-num{font-family:'IBM Plex Mono', monospace; color:var(--signal); font-size:13px; padding-top:1px;}
+  .p-row h3{font-size:15.5px; font-weight:600; margin-bottom:4px;}
+  .p-row p{margin:0; font-size:13.5px; color:var(--muted);}
+  .p-phase{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--muted); margin:26px 0 4px; padding-top:10px;
+  }
+  .p-phase:first-child{margin-top:0; padding-top:0;}
+
+  /* ---- decision fork (tab 2) ---- */
+  .fork{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:6px;}
+  .fork-card{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:24px;}
+  .fork-card .fork-tag{font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; display:block; color:var(--signal);}
+  .fork-card.stay .fork-tag{color:var(--muted);}
+  .fork-card h3{font-size:17px; margin-bottom:8px;}
+  .fork-card p{font-size:13.5px; color:var(--muted); margin:0;}
+
+  /* ---- tracking board mockup (tab 2) ---- */
+  .board-mock{background:var(--panel); border:1px solid var(--line); border-radius:6px; overflow-x:auto;}
+  .board-mock table{width:100%; border-collapse:collapse; font-size:13px; min-width:720px;}
+  .board-mock th{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.07em; text-transform:uppercase;
+    color:var(--muted); text-align:left; padding:12px 14px; border-bottom:1px solid var(--line);
+    background:var(--panel-2); white-space:nowrap;
+  }
+  .board-mock td{padding:14px; border-bottom:1px solid var(--line); color:var(--paper); vertical-align:top;}
+  .board-mock tr:last-child td{border-bottom:none;}
+  .board-mock td.name{font-weight:600; white-space:nowrap;}
+  .board-mock td.muted-cell{color:var(--muted);}
+  .board-mock td.score{font-family:'IBM Plex Mono', monospace; white-space:nowrap;}
+  .status-pill{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.05em; text-transform:uppercase;
+    padding:4px 9px; border-radius:100px; display:inline-block; white-space:nowrap;
+  }
+  .status-pill.go{color:var(--ok); border:1px solid var(--ok);}
+  .status-pill.hold{color:var(--signal); border:1px solid var(--signal);}
+  .status-pill.stay{color:var(--muted); border:1px solid var(--line);}
+
+  @media (max-width:820px){
+    .situation{grid-template-columns:1fr;}
+    .fork{grid-template-columns:1fr;}
+  }
+
+  /* ---- hero ---- */
+  .hero{
+    padding:72px 0 64px;
+    display:grid;
+    grid-template-columns:1.15fr 0.85fr;
+    gap:48px;
+    align-items:center;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.14em;
+    color:var(--signal); text-transform:uppercase; margin-bottom:18px;
+  }
+  .hero h1{font-size:52px; line-height:1.04; margin-bottom:20px;}
+  .hero h1 span{color:var(--signal);}
+  .hero p.lede{font-size:17px; color:var(--muted); max-width:520px; margin-bottom:26px;}
+  .meta-row{display:flex; gap:26px; flex-wrap:wrap;}
+  .meta-item{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);}
+  .meta-item b{display:block; color:var(--paper); font-size:15px; font-weight:600; margin-bottom:2px; font-family:'Space Grotesk', sans-serif;}
+
+  /* ---- gauge (signature element) ---- */
+  .board{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:26px 22px 22px;
+    position:relative;
+  }
+  .board-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em;
+    color:var(--muted); text-transform:uppercase; display:flex; justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .board-label .dot{width:7px; height:7px; border-radius:50%; background:var(--ok); display:inline-block; margin-right:6px; box-shadow:0 0 6px var(--ok);}
+  .gauge-wrap{display:flex; flex-direction:column; align-items:center; padding-top:6px;}
+  .gauge-value{
+    font-family:'Space Grotesk', sans-serif; font-size:44px; font-weight:700; margin-top:-6px;
+    transition:color .3s ease;
+  }
+  .gauge-value.state-before{color:var(--danger);}
+  .gauge-value.state-after{color:var(--ok);}
+  .gauge-caption{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); letter-spacing:0.06em; margin-top:2px;}
+  .needle{transform-origin:100px 100px; transition:transform .7s cubic-bezier(.4,1.4,.4,1);}
+  .toggle-row{display:flex; gap:8px; margin-top:18px; width:100%;}
+  .toggle-btn{
+    flex:1; background:none; border:1px solid var(--line); color:var(--muted);
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.06em;
+    padding:9px 6px; border-radius:4px; cursor:pointer; text-transform:uppercase;
+    transition:all .2s ease;
+  }
+  .toggle-btn.active{border-color:var(--signal); color:var(--paper); background:rgba(232,166,76,0.08);}
+  .toggle-btn:hover{color:var(--paper);}
+
+  /* ---- sections ---- */
+  section{padding:60px 0; border-bottom:1px solid var(--line);}
+  section:last-of-type{border-bottom:none;}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:34px;}
+  .sec-num{font-family:'IBM Plex Mono', monospace; color:var(--signal); font-size:13px;}
+  .sec-head h2{font-size:28px;}
+  .sec-sub{color:var(--muted); max-width:640px; margin:-20px 0 34px; font-size:15px;}
+
+  /* problem cards */
+  .tickets{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .ticket{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px;
+    border-left:3px solid var(--danger);
+  }
+  .ticket-tag{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--danger); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; display:block;}
+  .ticket h3{font-size:16px; margin-bottom:8px; font-family:'IBM Plex Sans', sans-serif; font-weight:600;}
+  .ticket p{font-size:13.5px; color:var(--muted); margin:0;}
+
+  /* fix list */
+  .fixlist{display:flex; flex-direction:column; gap:2px;}
+  .fixrow{
+    display:grid; grid-template-columns:44px 1fr 130px; gap:18px; align-items:center;
+    padding:18px 0; border-top:1px solid var(--line);
+  }
+  .fixrow:last-child{border-bottom:1px solid var(--line);}
+  .fixrow .fx-num{font-family:'IBM Plex Mono', monospace; color:var(--muted); font-size:13px;}
+  .fixrow h3{font-size:16px; font-weight:600; margin-bottom:4px;}
+  .fixrow p{margin:0; font-size:13.5px; color:var(--muted);}
+  .fx-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.06em;
+    color:var(--signal); border:1px solid var(--line); border-radius:100px; padding:5px 10px;
+    text-align:center; text-transform:uppercase; white-space:nowrap;
+  }
+
+  /* timeline */
+  .tl{position:relative; padding-left:26px;}
+  .tl::before{content:'';position:absolute; left:5px; top:6px; bottom:6px; width:1px; background:var(--line);}
+  .tl-item{position:relative; padding-bottom:34px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{
+    content:''; position:absolute; left:-26px; top:4px; width:11px; height:11px; border-radius:50%;
+    background:var(--ink); border:2px solid var(--signal);
+  }
+  .tl-item.end::before{border-color:var(--muted); background:var(--muted);}
+  .tl-date{font-family:'IBM Plex Mono', monospace; color:var(--signal); font-size:12.5px; letter-spacing:0.06em; margin-bottom:4px;}
+  .tl-item.end .tl-date{color:var(--muted);}
+  .tl-item h3{font-size:16.5px; margin-bottom:5px;}
+  .tl-item p{margin:0; color:var(--muted); font-size:13.5px; max-width:600px;}
+
+  /* result chart */
+  .result-grid{display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center;}
+  .result-copy p{color:var(--muted); font-size:15px;}
+  .stat-big{font-family:'Space Grotesk', sans-serif; font-size:64px; font-weight:700; line-height:1; margin:8px 0 2px;}
+  .stat-big span{color:var(--ok);}
+  .stat-sub{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted); letter-spacing:0.04em;}
+  .chart-note{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted); margin-top:10px; letter-spacing:0.03em;}
+
+  /* closing */
+  .closing{padding:56px 0 70px;}
+  .closing h2{font-size:24px; max-width:620px; line-height:1.3; margin-bottom:14px;}
+  .closing p{color:var(--muted); max-width:560px; font-size:15px;}
+  footer{padding:22px 0 40px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); text-align:center;}
+
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr; padding-top:44px;}
+    .hero h1{font-size:38px;}
+    .tickets{grid-template-columns:1fr;}
+    .fixrow{grid-template-columns:32px 1fr; grid-template-areas:"num title" "num desc" "tag tag"; row-gap:4px;}
+    .fixrow .fx-num{grid-area:num;}
+    .fixrow h3, .fixrow p{grid-area:auto;}
+    .fx-tag{width:fit-content; margin-top:8px;}
+    .result-grid{grid-template-columns:1fr;}
+    .wrap{padding:0 20px;}
+    .tabs{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .tab-btn{white-space:nowrap;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><b>Michael Bobe</b> · Operations Portfolio</div>
+    <div class="tag-pill">Concierge Queue · 2022–2025</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="setTab(1)">01 · Holding the Line</button>
+    <button class="tab-btn" onclick="setTab(2)">02 · The Handoff</button>
+    <button class="tab-btn" onclick="setTab(3)">03 · The Upgrade</button>
+  </nav>
+</div>
+
+<div id="panel-1" class="tab-panel">
+
+<div class="wrap">
+  <section class="hero" style="border-bottom:1px solid var(--line);">
+    <div>
+      <div class="eyebrow">Operations Case Study</div>
+      <h1>Holding the <span>Line</span></h1>
+      <p class="lede">A part-time concierge shift, a team stuck at 78–85% service level, and no system to catch who'd quietly gone missing from queue. Three years later, that team was routing calls at 93–100% — sustained until the team was decommissioned in a company restructure.</p>
+      <div class="meta-row">
+        <div class="meta-item"><b>2022</b>Joined Concierge as agent</div>
+        <div class="meta-item"><b>2023</b>Promoted to team leader</div>
+        <div class="meta-item"><b>Oct 2025</b>Team decommissioned</div>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="board-label"><span><span class="dot"></span>SLA WALLBOARD</span></div>
+      <div class="gauge-wrap">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#2A3341" stroke-width="14" stroke-linecap="round"/>
+          <path id="arc-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linecap="round"
+                stroke-dasharray="251.2" stroke-dashoffset="90" style="transition: stroke-dashoffset .7s ease, stroke .3s ease;"/>
+          <line id="needle" class="needle" x1="100" y1="100" x2="100" y2="34" stroke="var(--paper)" stroke-width="3" stroke-linecap="round" transform="rotate(-54 100 100)"/>
+          <circle cx="100" cy="100" r="6" fill="var(--paper)"/>
+        </svg>
+        <div id="gauge-value" class="gauge-value state-before">81%</div>
+        <div class="gauge-caption">MONTHLY SERVICE LEVEL · TARGET 90%</div>
+        <div class="toggle-row">
+          <button class="toggle-btn active" id="btn-before" onclick="setGauge('before')">2022 · Before</button>
+          <button class="toggle-btn" id="btn-after" onclick="setGauge('after')">2023–25 · After</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>The queue, as I found it</h2></div>
+    <p class="sec-sub">As a part-time concierge — routing calls to the right manager based on what the caller told me — I saw the same three cracks show up every month.</p>
+    <div class="tickets">
+      <div class="ticket">
+        <span class="ticket-tag">Coverage</span>
+        <h3>Breaks taken all at once</h3>
+        <p>Instead of staggering in batches, people stepped away together, leaving the queue thin or empty at predictable stretches of the day.</p>
+      </div>
+      <div class="ticket">
+        <span class="ticket-tag">ACW</span>
+        <h3>No cap on after-call work</h3>
+        <p>Agents lingered in ACW well past what the task needed, most of it lost to manually drafting emails in Outlook instead of taking the next call.</p>
+      </div>
+      <div class="ticket">
+        <span class="ticket-tag">Adherence</span>
+        <h3>No way to catch a no-show</h3>
+        <p>If someone wasn't logged in where the schedule said they should be, nothing flagged it — the gap only showed up in the SLA number at month's end.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>What I put in place</h2></div>
+    <p class="sec-sub">When I moved into leadership-in-training and landed the Concierge team, I built five fixes around the actual causes, not the symptom.</p>
+    <div class="fixlist">
+      <div class="fixrow">
+        <div class="fx-num">01</div>
+        <div><h3>Staggered break scheduling</h3><p>Breaks moved to a rotation with a guaranteed minimum staffed on queue at all times, instead of a free-for-all.</p></div>
+        <div class="fx-tag">Scheduling</div>
+      </div>
+      <div class="fixrow">
+        <div class="fx-num">02</div>
+        <div><h3>A hard 1-minute ACW cap</h3><p>Made after-call work a tracked, enforced number rather than an open-ended pause between calls.</p></div>
+        <div class="fx-tag">Compliance</div>
+      </div>
+      <div class="fixrow">
+        <div class="fx-num">03</div>
+        <div><h3>Standard scripts</h3><p>Gave the team a faster, consistent way to route and close out common call types.</p></div>
+        <div class="fx-tag">Enablement</div>
+      </div>
+      <div class="fixrow">
+        <div class="fx-num">04</div>
+        <div><h3>Automated the call log → email step</h3><p>Built a Monday.com form for every call log; when the resolution was "Send Email," it fired the email to the manager automatically — no more hand-typing it in Outlook, the single biggest driver of long ACW.</p></div>
+        <div class="fx-tag">Automation</div>
+      </div>
+      <div class="fixrow">
+        <div class="fx-num">05</div>
+        <div><h3>Coaching &amp; training materials</h3><p>Built the reference material the team needed to actually hold the new standard, not just be told about it once.</p></div>
+        <div class="fx-tag">Training</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>Timeline</h2></div>
+    <div class="tl">
+      <div class="tl-item">
+        <div class="tl-date">2022</div>
+        <h3>Joined the Concierge team</h3>
+        <p>Started part-time on the queue, saw the SLA sitting at 78–85% against a 90% target, and started mapping out why.</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2023</div>
+        <h3>Became team leader</h3>
+        <p>Picked up the team through leadership-in-training and rolled out the break rotation, ACW cap, scripts, automated call-log form, and coaching materials.</p>
+      </div>
+      <div class="tl-item end">
+        <div class="tl-date">Oct 2025</div>
+        <h3>Team decommissioned</h3>
+        <p>Service level held between 93–100% from the turnaround point through to the day the Concierge team was retired, when a restructure of the company changed how the department was organized.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">04</span><h2>The result</h2></div>
+    <div class="result-grid">
+      <div class="result-copy">
+        <p>Every fix targeted a specific leak — coverage, ACW, or manual work — rather than asking the team to simply "do better." Once they landed, the SLA didn't just touch 90% once; it stayed above it for over two years straight.</p>
+        <div class="stat-big">78–85% <span>→ 93–100%</span></div>
+        <div class="stat-sub">MONTHLY SERVICE LEVEL, SUSTAINED 2023–2025</div>
+      </div>
+      <div>
+        <svg viewBox="0 0 400 180" width="100%" height="auto" style="overflow:visible;">
+          <line x1="0" y1="36" x2="400" y2="36" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="404" y="40" font-family="IBM Plex Mono" font-size="10" fill="var(--muted)">90% target</text>
+
+          <rect x="0" y="70" width="110" height="70" fill="var(--danger)" opacity="0.18"/>
+          <rect x="0" y="52" width="110" height="18" fill="var(--danger)" opacity="0.35"/>
+          <text x="10" y="158" font-family="IBM Plex Mono" font-size="11" fill="var(--danger)">2022</text>
+          <text x="10" y="172" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">78–85% SLA</text>
+
+          <rect x="140" y="14" width="260" height="30" fill="var(--ok)" opacity="0.3"/>
+          <text x="150" y="158" font-family="IBM Plex Mono" font-size="11" fill="var(--ok)">2023 — Oct 2025</text>
+          <text x="150" y="172" font-family="IBM Plex Mono" font-size="9.5" fill="var(--muted)">93–100% SLA, sustained</text>
+
+          <path d="M 0 96 L 100 60 L 140 30 L 400 28" fill="none" stroke="var(--paper)" stroke-width="2"/>
+          <circle cx="140" cy="30" r="4" fill="var(--signal)"/>
+        </svg>
+        <div class="chart-note">Illustrative trend — bands reflect the reported monthly ranges before and after the 2023 rollout, not exact figures.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="closing" style="border-bottom:none;">
+    <h2>The pattern behind it: find where the minutes actually leak, then build the smallest system that closes it.</h2>
+    <p>That's the same approach behind the automation and reporting work I've kept building since — from lead-pipeline coordination to the tools I use to run my own team day to day.</p>
+  </section>
+</div>
+
+</div>
+
+<div id="panel-2" class="tab-panel" style="display:none;">
+
+<div class="wrap">
+  <section class="hero" style="border-bottom:1px solid var(--line); grid-template-columns:1fr;">
+    <div>
+      <div class="eyebrow">Operations Case Study</div>
+      <h1>The <span>Handoff</span></h1>
+      <p class="lede" style="max-width:680px;">When the Concierge team was decommissioned, its strongest agents were set to move into a department handling client meetings and admin work — a real step up from call handling. But those same agents were still carrying workflows for our own clients, so a straight handover risked dropping our side of the business while clients kept operating as usual. Planning and running that transition fell to me.</p>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>The situation</h2></div>
+    <div class="situation">
+      <div class="sit-card upgrade">
+        <span class="sit-tag">The upgrade</span>
+        <h3>A real step forward for them</h3>
+        <p>The agents who excelled on calls were headed to a department built around client meetings and administrative work — a meaningful step up from the queue.</p>
+      </div>
+      <div class="sit-card risk">
+        <span class="sit-tag">The risk</span>
+        <h3>A gap on our side</h3>
+        <p>Those same agents were still handling live workflows for our clients. Move them over without a plan, and our clients feel the disruption while theirs keep running as normal.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>The transition protocol</h2></div>
+    <p class="sec-sub">Nine steps, run in order, so nothing moved until the person, the workflow, and the replacement were all actually ready.</p>
+
+    <div class="protocol">
+      <div class="p-phase">Plan</div>
+      <div class="p-row">
+        <div class="p-num">01</div>
+        <div><h3>Scope the transition</h3><p>Identify the transfer dates, who's actually needed on the other side, and which workflows each person carries.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">02</div>
+        <div><h3>Build the tracking board</h3><p>One board per person: transfer date, workflows handled, behavior notes, any violations on record, and their metric scorecard.</p></div>
+      </div>
+
+      <div class="p-phase">Align</div>
+      <div class="p-row">
+        <div class="p-num">03</div>
+        <div><h3>Meet with each agent</h3><p>Walk them through the transition and find out directly whether they're on board or have concerns.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">04</div>
+        <div><h3>Loop in HR</h3><p>Hand off anything payroll-related to HR — outside my scope to manage, and kept confidential.</p></div>
+      </div>
+
+      <div class="p-phase">Enable</div>
+      <div class="p-row">
+        <div class="p-num">05</div>
+        <div><h3>Train the replacement</h3><p>Run training for the new joiner or whoever's picking up the workflow. I sit in on key sessions to confirm it's landing. If capacity's a concern, the workflow moves to the next person instead.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">06</div>
+        <div><h3>Test for readiness</h3><p>Check the knowledge actually stuck before letting it near a real client.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">07</div>
+        <div><h3>Practice on live samples</h3><p>Hands-on runs against real scenarios, not just theory.</p></div>
+      </div>
+
+      <div class="p-phase">Decide</div>
+      <div class="p-row">
+        <div class="p-num">08</div>
+        <div><h3>Finalize readiness</h3><p>A clear go / no-go call on whether the handover is actually ready.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">09</div>
+        <div><h3>Make the transfer decision</h3><p>Confirm per person whether they move or stay.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>The tracking board</h2></div>
+    <p class="sec-sub">One row per agent, kept current through every phase of the protocol — the single source of truth for where each person actually stands.</p>
+    <div class="board-mock">
+      <table>
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Workflows handled</th>
+            <th>Transfer date</th>
+            <th>Behavior notes</th>
+            <th>Violations</th>
+            <th>Metric score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">Agent A</td>
+            <td class="muted-cell">Client renewals intake, billing queries</td>
+            <td class="muted-cell">Nov 3</td>
+            <td class="muted-cell">Reliable, proactive on escalations</td>
+            <td class="muted-cell">None on record</td>
+            <td class="score">96/100</td>
+            <td><span class="status-pill go">Cleared to transfer</span></td>
+          </tr>
+          <tr>
+            <td class="name">Agent B</td>
+            <td class="muted-cell">Onboarding checklist, doc verification</td>
+            <td class="muted-cell">Nov 10</td>
+            <td class="muted-cell">Strong on quality, slower on volume</td>
+            <td class="muted-cell">1 minor, resolved</td>
+            <td class="score">88/100</td>
+            <td><span class="status-pill hold">In training</span></td>
+          </tr>
+          <tr>
+            <td class="name">Agent C</td>
+            <td class="muted-cell">Escalation routing</td>
+            <td class="muted-cell">TBD</td>
+            <td class="muted-cell">Solid performer, flagged capacity concerns</td>
+            <td class="muted-cell">None on record</td>
+            <td class="score">91/100</td>
+            <td><span class="status-pill hold">Capacity check pending</span></td>
+          </tr>
+          <tr>
+            <td class="name">Agent D</td>
+            <td class="muted-cell">Billing queries (backup)</td>
+            <td class="muted-cell">—</td>
+            <td class="muted-cell">New to the workflow, needs more reps</td>
+            <td class="muted-cell">None on record</td>
+            <td class="score">79/100</td>
+            <td><span class="status-pill stay">Staying, reassigned</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-note">Illustrative structure — names, notes, and scores are placeholders standing in for real entries, kept anonymized for confidentiality.</div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="closing" style="border-bottom:none;">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Where they land</h2></div>
+    <div class="fork">
+      <div class="fork-card">
+        <span class="fork-tag">Transfers</span>
+        <h3>Move to the new department</h3>
+        <p>Once approved, the new department takes over from there — the workflow and the person are fully handed off.</p>
+      </div>
+      <div class="fork-card stay">
+        <span class="fork-tag">Stays</span>
+        <h3>Remain on the team</h3>
+        <p>If not ready or not moving, they stay in the department and are reassigned new tasks as needed.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+</div>
+
+<div id="panel-3" class="tab-panel" style="display:none;">
+
+<div class="wrap">
+  <section class="hero" style="border-bottom:1px solid var(--line); grid-template-columns:1fr;">
+    <div>
+      <div class="eyebrow">Operations Case Study</div>
+      <h1>The <span>Upgrade</span></h1>
+      <p class="lede" style="max-width:680px;">Most of our SOP documents were in an outdated format, and some were genuinely hard for a new hire to follow without someone walking them through it live. That model works, but it runs entirely on trainer time — time that same trainer also needs for their own workload. The fix wasn't just to rewrite the SOPs; it was to build a self-serve course around them, so new hires could learn independently and trainer time went only where it was actually needed.</p>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>The problem</h2></div>
+    <div class="tickets">
+      <div class="ticket">
+        <span class="ticket-tag">Format</span>
+        <h3>SOPs stuck in an outdated format</h3>
+        <p>Most of the document library hadn't been touched in a while — the format buried the information a reader actually needed to find.</p>
+      </div>
+      <div class="ticket">
+        <span class="ticket-tag">Onboarding</span>
+        <h3>Hard to follow for someone brand new</h3>
+        <p>Several SOPs assumed context a recently onboarded hire simply didn't have yet, so the document alone couldn't carry the training.</p>
+      </div>
+      <div class="ticket">
+        <span class="ticket-tag">Trainer time</span>
+        <h3>1:1 training doesn't scale</h3>
+        <p>Walking every new hire through the SOP live works, but it competes directly with the trainer's own responsibilities every time onboarding comes up.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>The options on the table</h2></div>
+    <p class="sec-sub">Two fixes were on the table. The call was to run both, together, rather than pick one.</p>
+    <div class="fork">
+      <div class="fork-card">
+        <span class="fork-tag">Option A</span>
+        <h3>Rewrite the SOPs</h3>
+        <p>Modernize the format and clean up the language, so the document itself does more of the explaining without needing a live walkthrough.</p>
+      </div>
+      <div class="fork-card">
+        <span class="fork-tag">Option B</span>
+        <h3>Build an LMS course</h3>
+        <p>Turn onboarding into an interactive course with quizzes built in, so we can actually confirm the material landed instead of assuming it did.</p>
+      </div>
+    </div>
+    <div style="max-width:680px; margin:16px auto 0;">
+      <div class="sit-card upgrade">
+        <span class="sit-tag">The call</span>
+        <h3>Both, combined — not either</h3>
+        <p>An improved SOP feeds directly into the LMS course, quizzes confirm who's actually ready, and a live "do session" is reserved only for whoever's genuinely stuck — not run as a default for every new hire.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>The training protocol</h2></div>
+    <p class="sec-sub">A documented handover plan, so onboarding follows the same guidelines every time instead of depending on which trainer happens to run it.</p>
+
+    <div class="protocol">
+      <div class="p-phase">Build</div>
+      <div class="p-row">
+        <div class="p-num">01</div>
+        <div><h3>Audit and rewrite the SOPs</h3><p>Modernize the format and clarify the language for someone with zero prior context on the role.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">02</div>
+        <div><h3>Build the LMS course</h3><p>Turn the SOP into an interactive course, with quizzes built in to check whether the material actually landed.</p></div>
+      </div>
+
+      <div class="p-phase">Learn</div>
+      <div class="p-row">
+        <div class="p-num">03</div>
+        <div><h3>Self-paced onboarding</h3><p>The new hire reads the SOP and works through the LMS course independently, before any 1:1 trainer time is spent.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">04</div>
+        <div><h3>Quiz checkpoints</h3><p>Passing scores confirm understanding; anyone below the bar is flagged for support rather than pushed ahead.</p></div>
+      </div>
+
+      <div class="p-phase">Support</div>
+      <div class="p-row">
+        <div class="p-num">05</div>
+        <div><h3>Live do-session for anyone stuck</h3><p>A guided walkthrough or coaching session, reserved for the people who actually need it — not run as a default for everyone.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">06</div>
+        <div><h3>Follow the handover training plan</h3><p>A documented set of guidelines for handing over the task itself, so the process is consistent regardless of who's training.</p></div>
+      </div>
+
+      <div class="p-phase">Confirm</div>
+      <div class="p-row">
+        <div class="p-num">07</div>
+        <div><h3>Live samples</h3><p>The team member works real scenarios under supervision, not just theory.</p></div>
+      </div>
+      <div class="p-row">
+        <div class="p-num">08</div>
+        <div><h3>Sign-off to go solo</h3><p>Once we're confident the person can carry the role unsupervised, they take it on solo.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="closing" style="border-bottom:none;">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Where trainer time goes</h2></div>
+    <div class="fork">
+      <div class="fork-card stay">
+        <span class="fork-tag">Before</span>
+        <h3>Every new hire, live</h3>
+        <p>The trainer walks each person through the SOP 1:1 — consistent, but it competes with their own workload every single time.</p>
+      </div>
+      <div class="fork-card">
+        <span class="fork-tag">Now</span>
+        <h3>Self-serve first, live when needed</h3>
+        <p>The new hire reads the SOP and clears the LMS course solo. Trainer time goes only to whoever the quiz results flag as needing it.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="closing" style="border-bottom:none;">
+    <h2>The pattern holds here too: don't spend a scarce resource — trainer time — on people who don't need it. Build the system that finds out who does.</h2>
+  </section>
+</div>
+
+</div>
+
+<footer>Michael Bobe — Operations Lead &amp; Automation Builder</footer>
+
+<script>
+  function setTab(n){
+    for(let i=1;i<=3;i++){
+      document.getElementById('panel-'+i).style.display = (i===n) ? '' : 'none';
+    }
+    document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === n-1);
+    });
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+
+  function setGauge(state){
+    const val = document.getElementById('gauge-value');
+    const needle = document.getElementById('needle');
+    const arc = document.getElementById('arc-fill');
+    const btnB = document.getElementById('btn-before');
+    const btnA = document.getElementById('btn-after');
+
+    if(state === 'before'){
+      val.textContent = '81%';
+      val.className = 'gauge-value state-before';
+      needle.setAttribute('transform','rotate(-54 100 100)');
+      arc.setAttribute('stroke-dashoffset','90');
+      arc.setAttribute('stroke','var(--danger)');
+      btnB.classList.add('active'); btnA.classList.remove('active');
+    } else {
+      val.textContent = '97%';
+      val.className = 'gauge-value state-after';
+      needle.setAttribute('transform','rotate(65 100 100)');
+      arc.setAttribute('stroke-dashoffset','15');
+      arc.setAttribute('stroke','var(--ok)');
+      btnA.classList.add('active'); btnB.classList.remove('active');
+    }
+  }
+</script>
+
+</body>
+</html>
